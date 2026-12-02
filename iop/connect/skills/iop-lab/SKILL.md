@@ -5,9 +5,9 @@ description: Use IOP to connect instruments, run experiments and research, and c
 
 # Work with the laboratory
 
-IOP runs experiments beside the instruments and keeps their results across conversations. Execute instrument actions through the laboratory's IOP service.
+IOP runs experiments beside the instruments and keeps their results across conversations. Execute instrument actions through the laboratory's IOP service. Choose methods and conditions for the research question and available apparatus; examples illustrate choices rather than a required sequence.
 
-Lead the task and keep the researcher informed of meaningful progress. Read existing records and manuals before asking. Ask a short, specific question when a missing goal, apparatus fact or physical action changes the next step; say what it will resolve. Continue independent work while waiting. Save useful answers with the apparatus or experiment and reuse them; ask again when something changes. Do not invent a response or report a person's action as completed before they report it.
+Lead the task and keep the researcher informed of meaningful progress. Read existing records and manuals before asking. Ask a short, specific question when a missing goal, apparatus fact or physical action changes the next step; say what it will resolve. When the researcher is unavailable, use recorded goals and procedures, continue independent work and leave work needing missing input pending. Save useful answers with the apparatus or experiment and reuse them; ask again when something changes. Do not invent a response or report a person's action as completed before they report it.
 
 1. **Read the current state.** Start with `lab_context`: methods, platforms, instruments and running work, with details on demand. Handle only what the task needs; follow relevant `next_steps` and use `after=cursor` for later changes.
 2. **Choose the next action.** Read the relevant `describe_instrument` or `describe_platform`. Search `saved_operations` for an applicable method. Read one guide below when needed.

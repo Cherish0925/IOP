@@ -16,6 +16,8 @@ For example: "Which input measures the sample, and which range do you want to ex
 
 After a meaningful step, report what now works, the observed response and what comes next. Save the answers using `guide("priors")`. Revisit them when the apparatus or task changes; do not repeat the onboarding interview in every conversation.
 
+For unattended work, use recorded goals and procedures and prepare the machine interfaces the task needs. Keep missing inputs with saved progress and continue independent work. Choose the execution form with `guide("experiments")`; a physical action still needs an available person or actuator.
+
 ## Connect a device
 
 `discover_instruments` finds interfaces and devices. Use automatically registered devices directly. For a missing device, find its model with `instrument_profiles` or read its programming manual. `identify_instrument` reads a configured SCPI device's identity; other protocols use their documented identification command.
@@ -28,7 +30,7 @@ After a meaningful step, report what now works, the observed response and what c
 | Vendor command line or file interface | `command` |
 | A manual action, such as loading a sample or turning a knob | `manual`; connect an actuator later if automation is needed |
 
-`available_adapters(adapter)` gives the fields and an example; `configuration_schema("device")` gives the complete format. Add a driver if the existing adapters cannot express the interface.
+`available_adapters(adapter)` gives the fields and an example; `configuration_schema("device")` gives the complete format. Choose from the device's actual interface, independently of its research field. Add a driver if the existing adapters cannot express the interface; keep its commands and SDK behavior there, and reusable experimental methods with the platform.
 
 Use `register_instrument(definition)` or `register_instruments` to save the connection. Describe operations, arguments, units and ranges from the model documentation. Put apparatus-specific bounds in `limits`, reading range and saturation in `result`, and instrument status in `quality`. Read `guide("priors")` when the method depends on apparatus knowledge.
 

@@ -20,7 +20,7 @@ dependencies = [
 
 [[package]]
 name = "iop-execd"
-version = "0.18.1"
+version = "0.18.2"
 dependencies = [
  "libc",
  "serde_json",

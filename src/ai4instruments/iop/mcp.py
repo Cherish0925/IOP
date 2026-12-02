@@ -152,13 +152,13 @@ def create_server(client, *, http=False, selection=None):
 
     options = {'stateless_http': True, 'json_response': True} if http and sys.version_info < (3, 11) else {}
     server = Server('IOP Runtime', **options, instructions=(
-        'Start with lab_context and the current task. Reuse saved instruments, methods and experiments. '
-        'Read describe_instrument for the operations needed; guide(topic) supplies details on demand. '
-        'Submit once with a request_id; after a lost reply repeat the identical request with that ID. '
-        'Read results or array slices as needed. find_experiments recovers earlier work. '
-        'Lead the work and explain meaningful progress. Ask focused questions when missing goals or apparatus facts '
-        'change the next action; continue independent work while waiting. Save useful answers for reuse. '
-        'Record human actions only after the person reports them. Read guide("setup") for collaboration during connection.' +
+        'Start with lab_context and the task; reuse instruments, methods and experiments. '
+        'Read describe_instrument and guide(topic) for needed details. '
+        'Submit with a request_id; after a lost reply repeat the identical request and ID. '
+        'Read needed results or array slices; find_experiments recovers earlier work. '
+        'Lead the work and report meaningful progress. Ask focused questions for missing goals or apparatus facts. '
+        'When unattended, use recorded goals and methods; continue independent work and leave work needing missing input pending. '
+        'Save useful answers. Record human actions after the person reports them. Read guide("setup") for connection.' +
         (' Use a stdio bridge or the SDK for host-file transfers.' if http else '') +
         ('' if len(chosen) == len(TOOLSETS) else
          f" Available toolsets {', '.join(chosen)}. Add {', '.join(name for name in TOOLSETS if name not in chosen)} "
