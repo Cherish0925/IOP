@@ -8,7 +8,7 @@
 | Continuous experiment | `start_experiment`, then `submit_operations` or `invoke_operation`, then `finish_experiment` | You decide between steps from what was read |
 | Program | `submit_program(path, request_id)` | An algorithm reads and acts many times; it runs beside the instruments through the SDK |
 
-In a continuous experiment reserve every instrument and shared resource the work depends on when starting it; `wait=25` returns results in the same reply.
+In a continuous experiment reserve every instrument and shared resource the work depends on when starting it; `wait=25` returns results in the same reply. For work that must keep making decisions while the agent host is disconnected, put those decisions in a submitted program. Use independent graph branches or program calls for operations that can run together; instrument clocks and controllers handle precise timing.
 
 Use the tools this connection actually offers. Native HTTP MCP omits host-file uploads and exports; submit program packages or export archives through a stdio bridge or the HTTP/Python/TypeScript client. Existing saved programs can still be invoked through their saved methods.
 

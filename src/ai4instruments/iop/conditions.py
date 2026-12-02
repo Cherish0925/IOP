@@ -1231,6 +1231,11 @@ class Conditions:
         if held['state'] == 'holds' and not job['force'] and condition_id not in job.get('renew', ()) and not investigate:
             entry.update(result='held', **{k: held[k] for k in ('value', 'verified') if k in held})
             return self._report(job, done, entry)
+        if job.get('automatic'):
+            left = list(dict.fromkeys(label(item) for item in readings(condition) if self._asks_person(item)))
+            if left:
+                entry.update(result='blocked', left_for_a_person=left)
+                return self._report(job, done, entry)
         investigated.add(condition_id)
         result, value = self._verify(job, condition)
         if result == 'unusable' and condition['after']:
@@ -1350,9 +1355,11 @@ class Conditions:
     _set = staticmethod(setting)
 
     def _asks_person(self, item):
-        """Whether a correction includes a step that a person performs."""
+        """Whether an observation or correction includes a step that a person performs."""
         if 'tune' in item:
-            return False
+            return any(self._asks_person(operation) for knob in item['tune']
+                       for operation in (setting(knob, knob['minimum']),
+                                         {k: v for k, v in knob['read'].items() if k != 'value'}))
         try:
             steps = library.expand([{'id': 'step', **item}], self.engine.library.get)[0]
         except ValueError:

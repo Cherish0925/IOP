@@ -1,7 +1,7 @@
-# IOP 0.18.1
+# IOP 0.18.2
 
-Agent guidance now follows one collaboration pattern through setup and research: lead the available technical work, explain meaningful progress, ask focused questions when missing goals or apparatus facts affect the next action, and keep independent preparation moving.
+Automatic condition upkeep now leaves human-dependent observations, target readings and tuning steps for a person, while continuing independent conditions and available automatic corrections. Previously, those paths could wait indefinitely for a manual response. Explicit maintenance still accepts the person's readings and makes the resulting condition reusable.
 
-The setup guide distinguishes conversational clarification from physical actions an experiment waits on. The apparatus guide explains where to retain answers: connections and device bounds with the apparatus, reusable procedures as methods, and sample details with the experiment. Model specifications, operator experience and current readings retain their meaning and scope.
+Agent guidance explains unattended work, reuse of recorded goals and procedures, and where decisions must run when an agent host disconnects. Methods and conditions follow the research question and actual apparatus; example settings and equilibrium assumptions remain specific to their method. The conditions guide also clarifies that upkeep can prepare required conditions before experiment operations begin.
 
-The main working method, task entry, MCP instructions and begin/connect prompts use this pattern. IOP Connect 1.12.1 includes the updated guides. Tool schemas and execution behavior are unchanged.
+IOP Connect 1.12.2 includes the updated guidance. Existing tools, condition formats and experiment interfaces are retained.

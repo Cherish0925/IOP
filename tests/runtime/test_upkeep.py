@@ -121,6 +121,67 @@ class UpkeepCase(unittest.TestCase):
         self.assertEqual((entry['result'], entry['left_for_a_person']), ('lost', ['bench.align_by_hand']))
         self.assertEqual(self.client.manual_tasks(), [])
 
+    def test_automatic_observations_leave_manual_readings_and_continue_independent_conditions(self):
+        self.client.register({'id': 'bench', 'driver': 'manual', 'config': {'operations': {
+            'inspect': {'instruction': 'Is the sample loaded?', 'effect': 'observe',
+                        'readings': {'ready': {'type': 'boolean'}}},
+            'read_target': {'instruction': 'Read the reference setting', 'effect': 'observe',
+                            'readings': {'value': {'type': 'number'}}}}}})
+        self.client.save_operation({'id': 'bench.reference', 'layer': 'standard', 'description': 'Read the reference',
+                                    'steps': [{'id': 'read', 'device': 'bench', 'operation': 'read_target'}],
+                                    'result': {'value': {'step': 'read', 'path': ['readings', 'value']}}})
+        human = {'id': 'sample.loaded', 'description': 'The sample has been loaded',
+                 'verify': {'device': 'bench', 'operation': 'inspect'},
+                 'accept': {'value': ['readings', 'ready'], 'equals': True}}
+        target = {'target': {'operation': 'bench.reference'}, 'within': 0.1, 'value': ['level']}
+        agrees = {**SOURCE, 'id': 'source.agrees', 'accept': target, 'correct': []}
+        usable = {**SOURCE, 'id': 'source.usable', 'usable': target, 'correct': []}
+        self.client.configure_platform({**chain(human, agrees, usable, SOURCE, PATH, retry_s=60),
+                                        'devices': ['source', 'coupler', 'detector', 'bench']})
+        last = self.until(self.last)
+        report = self.client.request('/v1/maintenance/' + last['id'])
+        entries = {e['condition']: e for e in report['report']}
+        for name, operation in [('sample.loaded', 'bench.inspect'), ('source.agrees', 'bench.reference'),
+                                ('source.usable', 'bench.reference')]:
+            self.assertEqual((entries[name]['result'], entries[name]['left_for_a_person']), ('blocked', [operation]))
+            self.assertEqual(self.client.condition(name)['state'], 'unknown')
+        self.assertEqual((self.states()['source.stable'], self.states()['path.aligned']), ('holds', 'holds'))
+        self.assertFalse(report['holds'])
+        self.assertEqual(self.client.manual_tasks(), [])
+        # When a person is available, explicit maintenance still asks and uses their actual reading.
+        requested = self.engine.conditions.maintain(conditions=['sample.loaded'])
+        task = self.until(self.client.manual_tasks)[0]
+        self.client.report_manual(task['operation_id'], 'done', {'ready': True})
+        self.assertTrue(self.engine.conditions.job(requested['id'], wait=5)['holds'])
+        self.assertEqual(self.client.condition('sample.loaded')['state'], 'holds')
+
+    def _manual_tuning(self, manual_read):
+        self.client.register({'id': 'bench', 'driver': 'manual', 'config': {'operations': {
+            'read_axis': {'instruction': 'Read the current position', 'effect': 'observe',
+                          'readings': {'value': {'type': 'number'}}},
+            'set_axis': {'instruction': 'Set the position to {position}',
+                         'parameters': {'position': {'type': 'number'}}}}}})
+        knob = {'device': 'coupler' if manual_read else 'bench',
+                'operation': 'set_x' if manual_read else 'set_axis', 'argument': 'position',
+                'read': ({'device': 'bench', 'operation': 'read_axis', 'value': ['readings', 'value']} if manual_read
+                         else {'device': 'coupler', 'operation': 'where', 'value': ['x']}),
+                'minimum': -1, 'maximum': 1, 'step': 0.1}
+        by_hand = {**PATH, 'correct': [{'tune': knob}, {'device': 'coupler', 'operation': 'peak_up'}]}
+        WORLD['alignment'] = 0.5
+        self.client.configure_platform({**chain(SOURCE, by_hand),
+                                        'devices': ['source', 'coupler', 'detector', 'bench']})
+        last = self.until(self.last)
+        report = self.client.request('/v1/maintenance/' + last['id'])
+        entry = next(e for e in report['report'] if e['condition'] == 'path.aligned')
+        self.assertEqual((report['holds'], entry['by']), (True, 'coupler.peak_up'))
+        self.assertEqual(self.client.manual_tasks(), [])
+
+    def test_automatic_tuning_leaves_manual_position_reading(self):
+        self._manual_tuning(manual_read=True)
+
+    def test_automatic_tuning_leaves_manual_position_setting(self):
+        self._manual_tuning(manual_read=False)
+
     def test_upkeep_can_observe_without_correcting(self):
         WORLD['alignment'] = 0.5
         self.client.configure_platform(chain(SOURCE, PATH, correct=False))

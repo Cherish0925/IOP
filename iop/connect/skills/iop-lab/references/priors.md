@@ -29,6 +29,8 @@ A background or calibration coefficient belongs in `reference` for later analysi
 | Sample state | Identity, preparation, concentration, loading, degradation or irreversible changes |
 | Position reference | Whether position remains known after restart; home incremental axes when required by the device and setup |
 
+Choose only what this method depends on. A transient experiment may deliberately study warm-up, drift or hysteresis; retain those as research variables. Numerical settings in examples belong to their stated apparatus and method.
+
 A mean at the setpoint can conceal oscillation: include spread or drift when stability matters. A dark reading measures background, not the whole calibration. Absolute-position devices may retain their reference; establish the applicable procedure and travel limits before moving an axis.
 
 Use `after` only for actual dependencies, such as cooling before heating or a reference clock before synchronization. The order depends on the apparatus and method. Independent observations can run together, and a correction cannot depend on the condition it restores.
