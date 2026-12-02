@@ -16,13 +16,15 @@ Use the returned command and arguments in the host's MCP settings, then call `la
 
 Choose the task needed now. Replace known bracketed details; existing installations and experiments carry forward.
 
+The agent leads preparation and execution, explains meaningful progress, and asks for missing facts or choices that affect the work. Follow the [working method](connect/skills/iop-lab/SKILL.md); it applies throughout setup and research. Clarifying questions belong in the conversation; physical actions an experiment waits on use manual steps.
+
 **Deploy**
 
 > Connect this agent to IOP from https://github.com/EnvFoundry/IOP for [instrument computer]. Identify where your tools and the instruments run. Reuse the existing installation and data, or install IOP there. Follow the connection guide for this host. Complete a lab_context call and report the connection and data location. Tell me the exact local action if one is needed.
 
 **Connect instruments** — MCP prompt `connect`
 
-> Connect [devices] for [task]. Reuse existing descriptions and read guide("setup"). Take commands, units and ranges from the model manual or SDK. Ask only for missing wiring, sample or apparatus information and save it. Try the operations needed for the task and report their actual response.
+> Connect [devices] for [task]. Lead the setup using existing descriptions and guide("setup"). Take commands, units and ranges from the model manual or SDK. Ask focused questions about missing wiring, sample details or relevant operating experience; keep independent preparation moving. Explain any physical action I need to take and wait for my response. Save the information for reuse, try the operations needed for the task, and report their actual response and the next step.
 
 **Describe a platform**
 

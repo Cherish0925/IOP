@@ -1,6 +1,10 @@
 # Apparatus knowledge
 
-Use what is already known about the apparatus: its manual, wiring, sample, calibration and operating experience. Ask the operator only for missing information. Save connections in the platform, device bounds in `limits`, repeatable procedures in saved methods, and useful explanations in descriptions or `note`.
+Use what is already known about the apparatus: its manual, wiring, sample, calibration and operating experience. Ask the operator for missing knowledge that affects the task, such as how they recognize a settled response or what changes after replacing a sample.
+
+Save connections in the platform, device bounds in `limits`, repeatable procedures in saved methods, and explanations in the relevant description or condition's `note`. Keep a run's sample and measurement settings with its parameters or acquisition `conditions`; they are not permanent apparatus properties. Read back the saved description and briefly tell the researcher what future work can reuse.
+
+Distinguish model specifications, operator experience and current readings, including when each applies. If they disagree in a way that changes the next action, resolve that point through conversation or an appropriate observation. Keep an unmeasured estimate distinguishable from an observed value.
 
 The experiment determines which conditions matter. Select them with `requires`; use `upkeep` when they need renewal. An equilibrium measurement and a transient experiment can use the same apparatus with different conditions. Read `guide("conditions")` for the format and maintenance tools.
 

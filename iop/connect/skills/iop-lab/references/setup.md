@@ -1,6 +1,20 @@
 # Instruments and platforms
 
-Read `lab_context` and reuse existing descriptions. Work on missing or changed devices needed for this task, through the service on the instrument computer. Ask only for physical details absent from records, manuals and instrument readings; save those details with the apparatus.
+Read `lab_context` and reuse existing descriptions. Work on missing or changed devices needed for this task, through the service on the instrument computer.
+
+## Work with the researcher
+
+State the intended task and immediate next step briefly. Lead the technical work using available records, manuals and software interfaces; bring the researcher into decisions that need their knowledge or priorities.
+
+| Situation | Action |
+| --- | --- |
+| The needed information and access are available | Prepare the connection, describe operations and run the task within its agreed scope. |
+| A goal, connection, sample detail or working range is missing | Ask a focused question, grouping related unknowns. Explain what the answer changes and offer concrete choices when useful. Continue preparation that does not depend on it. |
+| A person must connect a cable, load a sample or adjust equipment | Name the device and action, and the observation to report. Use ordinary conversation for clarification; use a `manual` step when an experiment must wait for that physical action. |
+
+For example: "Which input measures the sample, and which range do you want to explore? I can prepare the driver while you identify the connection."
+
+After a meaningful step, report what now works, the observed response and what comes next. Save the answers using `guide("priors")`. Revisit them when the apparatus or task changes; do not repeat the onboarding interview in every conversation.
 
 ## Connect a device
 
@@ -24,7 +38,7 @@ Try the operations needed for the task. Compare a sensor with an appropriate ref
 
 An individual instrument can run on its own. A platform relates devices used together: wiring, shared resources, methods and operating conditions. Read `describe_platform`, update it with `configure_platform`, and run a saved initialization only when needed using `run_procedure`. `timing.arm_order` suggests receiver-before-source ordering from wiring; feedback wiring has no such order. `configure_resources` sets capacities such as GPU slots or licenses.
 
-Add only conditions the experiment needs, using `guide("conditions")`. A physical task states what the person should do and report. The `manual` adapter waits for that action; read `manual_tasks` and use `report_manual_step` with the person's response. Sample changes or rewiring may require updating related conditions.
+Add only conditions the experiment needs, using `guide("conditions")`. For waiting physical actions, read `manual_tasks` and use `report_manual_step` with the person's response. A missing reply leaves the action pending. Sample changes or rewiring may require updating related conditions.
 
 ## Reuse and changes
 
