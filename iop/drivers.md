@@ -33,6 +33,10 @@ Devices sharing a serial bus or SDK can use the same `config.worker` ID and iden
 
 Every request except `cancel` has an `id`. Each response returns that ID and either `result`, `error`, or `cancelled: true`. Write SDK logs to stderr. Stdout is reserved for JSON replies.
 
+An error response may add `error_details`, a string with its exception chain or SDK error details. IOP keeps it in the operation record, read on demand; routine replies retain the short `error`. The included Python worker supplies its traceback. Existing workers that return only `error` continue to work.
+
+Use `error_kind: "unconfirmed_change"` when a command was sent but its completion is unknown and the worker can still communicate. IOP keeps the affected resources for observation and resolution; the call is not retried automatically. The Python worker preserves this from its underlying driver. Process exit or `outcome_unknown: true` instead requires reconnecting the worker.
+
 | Method | `params` | Result |
 | --- | --- | --- |
 | `configure` | Worker-specific configuration; the Python worker accepts `devices` | Loaded device IDs or equivalent metadata. |
@@ -50,7 +54,7 @@ Every request except `cancel` has an `id`. Each response returns that ID and eit
 
 A worker serves one operation at a time. Its input loop must continue accepting cancellation while an SDK call runs; the included Python worker demonstrates this separation. Cancellation requests do not imply the physical action has stopped.
 
-If a driver exits or times out without a result, IOP records an unresolved outcome and keeps affected resources unavailable. Independent devices continue. After inspecting the actual equipment state and reconnecting the worker (currently by restarting the service), the operator or agent can return the named resources to use:
+If a driver exits or times out without a result, IOP records an unresolved outcome and keeps affected resources unavailable. Independent devices continue. After observing the equipment state and reconnecting the worker with `iop reconnect DEVICE`, the operator or agent can return the named resources to use:
 
 ```python
 from ai4instruments.iop import Client

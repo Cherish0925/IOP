@@ -82,6 +82,9 @@ serve(p)
     assert.deepEqual([String.fromCharCode(...whole.subarray(1, 6)), whole.length % 64, whole.subarray(-4096).every((v) => v === 7)], ['NUMPY', 0, true]);
     const context = await client.context();
     assert.ok(!('connections' in context.discovery));
+    const brief = await client.context(false, 'brief');
+    assert.deepEqual(brief.operations, context.operations);
+    assert.ok(brief.devices.every(device => !('operations' in device) && device.operation_count > 0));
     const history = await client.deviceHistory('stage');
     const definition = {...history[0].definition, config:{...history[0].definition.config, name:'Translation'}};
     await client.configureDevice('stage', definition, history[0].revision);

@@ -22,7 +22,7 @@ Give an experiment a `name` that says what it measures and a `project` for the l
 
 - `experiment_updates(run_id, after=cursor, wait=25)` returns what changed, including completion of operations seen earlier; keep its cursor and read again while `has_more` is true.
 - `experiment(run_id)` gives the state, `operation_states` (how many operations in each state), a page of operations and the first files; `include_result=true` adds the result, partial while a step graph runs. A running graph gives `estimated_end`.
-- `operation_result(operation_id)` returns one full record. Read only what the next decision needs.
+- `operation_result(operation_id)` returns one full record, including a failed call's `error_details` and earlier `attempts`. These exception chains stay out of routine updates.
 - The cursor of `experiment` enumerates operations; the cursor of `experiment_updates` tracks changes. Do not use one as the other.
 
 ## When it stops
@@ -32,7 +32,7 @@ A failed operation ends a step graph as `failed`; a service restart leaves start
 - a step graph keeps what completed and runs the rest again, each keeping how it ended under `attempts`;
 - a program that declares `resume: true` continues from the progress it saved.
 
-An operation whose outcome is unknown holds its instruments: observe their state with an operation described as `effect: "observe"`, record it with `resolve_resources`, then continue. Resubmitting a failed run under a new `request_id` starts from the beginning.
+An operation whose outcome is unknown holds its instruments. `lab_context.next_steps` names the affected resources and operation or monitor records. Read the relevant record, observe the instrument state with an operation described as `effect: "observe"`, record it with `resolve_resources`, then continue. Resolving a resource records that observation; it does not itself correct the instrument. Resubmitting a failed run under a new `request_id` starts from the beginning.
 
 `cancel_experiment` only when stopping is intended.
 

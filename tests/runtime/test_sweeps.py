@@ -608,6 +608,8 @@ class SweepCase(unittest.TestCase):
         operations = run.info()['operation_records']
         self.assertEqual([len(op['attempts']) for op in operations], [1, 1, 1])
         self.assertEqual(operations[0]['attempts'][0]['error'], 'TimeoutError: no reply within 5 s')
+        self.assertIn('TimeoutError: no reply within 5 s', operations[0]['attempts'][0]['error_details'])
+        self.assertTrue(all('error_details' not in op for op in operations))
         self.assertNotIn('files', operations[0])
         self.assertNotIn('retry_at', operations[0])
         waited = [datetime.fromisoformat(op['started']) - datetime.fromisoformat(op['attempts'][0]['ended']) for op in operations]
@@ -694,6 +696,8 @@ class SweepCase(unittest.TestCase):
         operations = run.info()['operation_records']
         self.assertEqual([[a['state'] for a in op.get('attempts', [])] for op in operations], [[], [], ['failed'], [], []])
         self.assertEqual(operations[2]['attempts'][0]['error'], 'TimeoutError: no reply within 5 s')
+        self.assertIn('TimeoutError: no reply within 5 s', operations[2]['attempts'][0]['error_details'])
+        self.assertTrue(all('error_details' not in op for op in operations))
         self.assertNotIn('partial.txt', [f['name'].rsplit('/', 1)[-1] for f in run.files()])
         self.assertFalse(run.info(details=False)['can_resume'])
         self.assertEqual(run.resume('continue-1')['attempt'], 2)

@@ -98,8 +98,13 @@ class RuntimeCase(unittest.TestCase):
         op = self.engine.store.get('operations', self.engine.store.get('runs', change['id'])['operations'][0])
         self.assertTrue(op['outcome_unknown'])
         self.assertIn('UnconfirmedChange', op['error'])
+        self.assertIn('TimeoutError', op['error_details'])
         self.assertIn('device:psu', self.engine.resource_holds)
         self.assertNotIn('psu', self.engine.offline)
+        action = next(a for a in self.client.context(detail='brief')['next_steps'] if a['action'] == 'resolve_resources')
+        self.assertEqual(action['resources'], ['device:psu'])
+        self.assertEqual(action['operation_ids'], [op['id']])
+        self.assertNotIn('monitors', action)
 
         blocked = self.engine.submit({'steps': [{'id': 'again', 'device': 'psu', 'operation': 'set_voltage',
                                                  'arguments': {'volts': 3}}]})
@@ -110,6 +115,7 @@ class RuntimeCase(unittest.TestCase):
         self.assertEqual(self.finished(read['id'])['result']['read']['value'], 3.0)
         self.engine.resolve_resources(['device:psu'], 'Read back 3.000 V')
         self.assertFalse(self.engine.resource_holds)
+        self.assertNotIn('resolve_resources', [a['action'] for a in self.client.context(detail='brief')['next_steps']])
 
     def test_default_mode_keeps_the_existing_failure(self):
         server, _ = instrument(answer_completion=False)

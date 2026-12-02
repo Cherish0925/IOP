@@ -108,7 +108,9 @@ def parser():
     sub.add_parser('shortcuts', help='Install desktop and browser application entries')
     p = sub.add_parser('context', help='Read the laboratory configuration for an agent or program')
     p.add_argument('--refresh', action='store_true'); p.add_argument('--start', action='store_true')
-    p.add_argument('--full', action='store_true'); p.add_argument('--after', type=int)
+    detail = p.add_mutually_exclusive_group()
+    detail.add_argument('--full', action='store_true'); detail.add_argument('--brief', action='store_true')
+    p.add_argument('--after', type=int)
     toolset_help = 'Comma-separated MCP toolsets: setup, experiments, attention, episodes or all (default)'
     p = sub.add_parser('mcp', help='Expose the shared service to an agent over MCP stdio')
     p.add_argument('--toolsets', help=toolset_help)
@@ -214,7 +216,8 @@ def main():
             if args.start:
                 from .desktop import ensure_service
                 client = ensure_service(home, args.endpoint)
-            output(client.changes(args.after) if args.after is not None else client.context(args.refresh, 'full' if args.full else 'summary'))
+            output(client.changes(args.after) if args.after is not None else
+                   client.context(args.refresh, 'full' if args.full else 'brief' if args.brief else 'summary'))
         elif args.command == 'mcp-config':
             from .context import agent_configuration
             output(agent_configuration(home, args.endpoint or os.environ.get('IOP_ENDPOINT'), args.toolsets))

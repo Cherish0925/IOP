@@ -44,7 +44,9 @@ The prompts `begin`, `report(run_id)` and `keep(run_id)` read the laboratory, ex
 
 ## Keep the context small
 
-Read one instrument, guide or result when needed. Use cursors for changes and array slices for data. Details remain in the laboratory.
+`lab_context` starts with a brief view of methods, platforms, instruments and running work. Read one instrument, guide or result when needed; `detail="summary"` adds instrument operation names. CLI agents can use `iop context --brief`; Python uses `client.context(detail="brief")`, TypeScript `client.context(false, "brief")`. Existing client and HTTP defaults remain `summary`.
+
+Use cursors for changes and array slices for data. Follow the relevant `next_steps` when work stops; a failed call's full `error_details` are in `operation_result`, outside routine updates.
 
 Connections can select toolsets with `iop mcp-config --toolsets experiments,attention`: 30 tools for an established laboratory. Add `setup` to register instruments and platforms; add `episodes` for learning trajectories. All 45 tools remain available when no selection is supplied.
 

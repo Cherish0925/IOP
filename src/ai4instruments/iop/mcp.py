@@ -94,7 +94,11 @@ def optional(schema):
 
 
 def summary(operation):
-    return {key: operation[key] for key in OVERVIEW_FIELDS if key in operation}
+    result = {key: operation[key] for key in OVERVIEW_FIELDS if key in operation}
+    if 'attempts' in result:
+        result['attempts'] = [{k: v for k, v in attempt.items() if k != 'error_details'}
+                              for attempt in result['attempts']]
+    return result
 
 
 def overview(page):
@@ -179,14 +183,19 @@ def create_server(client, *, http=False, selection=None):
 
     # A refresh lists connections without opening them, so the overview stays a read.
     @tool(annotations=read_only)
-    def lab_context(refresh: bool = False, after: int | None = None, device_offset: int | None = None) -> dict:
-        """Read a compact laboratory overview. Pass its cursor as after on later reads to receive only changes."""
+    def lab_context(refresh: bool = False, after: int | None = None, device_offset: int | None = None,
+                    detail: Literal['brief', 'summary', 'full'] = 'brief') -> dict:
+        """Read methods, platforms, running work and next actions. Instrument operations stay in describe_instrument; detail=summary includes their names. Use after=cursor for changes, device_offset for more instruments."""
         if device_offset is not None:
             return client.device_page(device_offset)
         if after is not None:
             return client.changes(after)
+        if detail == 'brief':
+            from .context import brief
+            # The bridge also serves labs whose installed service has only summary/full.
+            return brief(client.context(refresh))
         # The overview's notes on HTTP paths are for HTTP clients; the tools and guide() tell an agent the same.
-        return {key: value for key, value in client.context(refresh).items() if key not in ('operation', 'schemas')}
+        return {key: value for key, value in client.context(refresh, detail).items() if key not in ('operation', 'schemas')}
 
     @tool(annotations=read_only)
     def describe_instrument(device: str, operations: list[str] | None = None) -> dict:
@@ -451,7 +460,7 @@ def create_server(client, *, http=False, selection=None):
 
     @tool(annotations=read_only)
     def operation_result(operation_id: str, values: bool = False) -> dict:
-        """Read one recorded operation and its result without repeating an instrument action. Arrays longer than 64 values show their description unless values is true; read_array summarizes them."""
+        """Read one full operation, including error_details when it failed. Arrays over 64 values stay in files unless values=true; read_array summarizes them. This reads records, never instruments."""
         return compact(client.request('/v1/operations/' + quote(operation_id, safe='')), values)
 
     @tool(annotations=read_only)

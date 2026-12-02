@@ -26,6 +26,7 @@ from .calibration import operation_fields
 from .config import save_json
 from .device_configuration import METADATA, allowed
 from .drivers import make_driver, operation_parameters, parameters
+from .errors import details as error_details
 from .store import Store, dumps, finite, now
 from . import library, views
 from . import platforms as platform_model
@@ -486,7 +487,8 @@ class Engine:
     def _again(self, op, error):
         """An instrument call that failed cleanly is queued again, as its step allows, after the wait it gives; the
         failed attempt stays in the record, and what it wrote is discarded."""
-        attempt = {'state': 'failed', 'error': f'{type(error).__name__}: {error}', 'started': op['started'], 'ended': now()}
+        attempt = {'state': 'failed', 'error': f'{type(error).__name__}: {error}',
+                   'error_details': error_details(error), 'started': op['started'], 'ended': now()}
         op.setdefault('attempts', []).append(attempt)
         self.tries[op['id']] = self.tries.get(op['id'], 0) + 1
         op.update(state='queued', retry_at=datetime.fromtimestamp(time.time() + op['retry'].get('after_s', 1),
@@ -1732,7 +1734,7 @@ class Engine:
                         and op_id not in self.refused and not isinstance(error, (DriverUnavailable, UnconfirmedChange))):
                     self._again(op, error)
                     continue
-                op.update(state='failed', error=f'{type(error).__name__}: {error}')
+                op.update(state='failed', error=f'{type(error).__name__}: {error}', error_details=error_details(error))
                 if isinstance(error, (DriverUnavailable, UnconfirmedChange)):
                     op['outcome_unknown'] = True
                     if isinstance(error, DriverUnavailable):

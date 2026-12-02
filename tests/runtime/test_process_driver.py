@@ -84,6 +84,41 @@ class ProcessCase(unittest.TestCase):
         self.assertEqual(run.wait(5)['state'],'cancelled')
         self.assertEqual(self.client.invoke('external','position')['angle_actual'],12)
 
+    def test_worker_failure_keeps_the_original_cause_in_the_operation_record(self):
+        from .test_agent_views import FailedReading
+        command = [sys.executable, '-c',
+            f'import sys;sys.path.insert(0,{str(Path(__file__).resolve().parent.parent)!r});'
+            'from ai4instruments.iop.worker import main;main()']
+        self.client.register({'id': 'sensor', 'driver': 'process', 'config': {
+            'command': command, 'configuration': {'devices': [
+                {'id': 'sensor', 'driver': FailedReading.__module__ + ':FailedReading'}]}}})
+        run = self.client.submit([{'id': 'read', 'device': 'sensor', 'operation': 'read'}])
+        record = run.wait(5)['operation_records'][0]
+        self.assertEqual(record['error'], 'RuntimeError: reading could not finish')
+        self.assertIn('TimeoutError: measurement reply did not arrive', record['error_details'])
+        self.assertIn('RuntimeError: reading could not finish', record['error_details'])
+        self.assertIn('Driver process:', record['error_details'])
+        self.assertNotIn('sensor', self.engine.offline)
+
+    def test_unconfirmed_change_through_worker_keeps_its_meaning_and_allows_readback(self):
+        from .test_unconfirmed import instrument, supply
+        server, commands = instrument(answer_completion=False)
+        self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
+        self.client.register({'id': 'psu', 'driver': 'process', 'config': {'configuration': {'devices': [
+            {'id': 'psu', 'driver': 'scpi', 'config': supply(server.server_address[1], 'hold')}]}}})
+        run = self.client.submit([{'id': 'set', 'device': 'psu', 'operation': 'set_voltage',
+            'arguments': {'volts': 3}, 'retry': {'times': 2, 'after_s': 0}}])
+        record = run.wait(5)['operation_records'][0]
+        self.assertTrue(record['outcome_unknown'])
+        self.assertIn('TimeoutError', record['error_details'])
+        self.assertNotIn('attempts', record)
+        self.assertEqual(commands.count('VOLT 3'), 1)
+        self.assertIn('device:psu', self.engine.resource_holds)
+        self.assertNotIn('psu', self.engine.offline)
+        self.assertEqual(self.client.invoke('psu', 'read_voltage')['value'], 3.0)
+        self.engine.resolve_resources(sorted(self.engine.resource_holds), 'Read back 3.000 V')
+        self.assertFalse(self.engine.resource_holds)
+
     def test_sdk_exit_retains_affected_resources_and_other_platform_continues(self):
         with tempfile.TemporaryDirectory() as directory:
             worker=Path(directory,'crash.py')
