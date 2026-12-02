@@ -117,8 +117,8 @@ def failure(error):
     from .client import IOPError
     if isinstance(error, IOPError):
         text = f'{error.code}: {error}' if error.code else str(error)
-        retry = error.details.get('retry_after')
-        return text + (f' Retry after {retry} s.' if retry else '')
+        details = {k: v for k, v in error.details.items() if k not in ('error', 'code')}
+        return text + ('\n' + json.dumps(details, ensure_ascii=False, separators=(',', ':')) if details else '')
     return f'{type(error).__name__}: {error}'
 
 
@@ -266,15 +266,15 @@ def create_server(client, *, http=False, selection=None):
 
     @tool()
     def saved_operations(operation: str | None = None, definition: dict | None = None, program: str | None = None,
-                         file: str | None = None) -> dict | list:
-        """List/read methods; file reads a saved program source. definition saves a revision; program uploads a directory/ZIP through stdio only. A step without device calls a method; programs run alone. See guide("steps")."""
+                         file: str | None = None, search: str | None = None, offset: int = 0, limit: int = 20) -> dict | list:
+        """Search methods by name/description, 20 per page; offset reads more. operation reads a method; file reads its program source. definition saves a method; program uploads a directory/ZIP through stdio only. See guide("steps")."""
         if http and program is not None:
             raise ValueError('Program uploads need a stdio connection or the SDK; HTTP MCP cannot read gateway paths.')
         if definition is not None:
             return client.save_operation(definition, program=program)
         if operation and file:
             return client.program_file(operation, file)
-        return client.saved_operation(operation) if operation else client.saved_operations()
+        return client.saved_operation(operation) if operation else client.saved_operations(search, offset, limit)
 
     @tool()
     def operating_conditions(platform: str | None = None, device: str | None = None, condition: str | None = None,
@@ -285,15 +285,17 @@ def create_server(client, *, http=False, selection=None):
         """Read/filter condition states. maintain=true checks and corrects a selection: use request_id and, within an experiment, run_id. Continue with maintenance=<id>; wait <=25 s. invalidate marks a selection due; disturbance reports a platform event. See guide("conditions")."""
         if maintenance:
             return client.request('/v1/maintenance/' + quote(maintenance, safe='') + waiting(wait))
+        names = list(dict.fromkeys([*(conditions or []), *([condition] if condition else [])]))
         if invalidate or disturbance:
-            names = list(dict.fromkeys([*(conditions or []), *([condition] if condition else [])]))
             if not names and not disturbance and (platform or device):
                 names = [row['id'] for row in client.conditions(platform, device)]
             return client.invalidate(names, invalidate, platform=platform, disturbance=disturbance)
         if maintain:
             return client.request('/v1/conditions/maintain' + waiting(wait), {
-                'platform': platform, 'conditions': conditions, 'run_id': run_id, 'request_id': request_id, 'force': force,
+                'platform': platform, 'conditions': names or None, 'run_id': run_id, 'request_id': request_id, 'force': force,
                 **({'device': device} if device else {})})
+        if conditions:
+            return [client.condition(name) for name in names]
         return client.condition(condition) if condition else client.conditions(platform, device)
 
     @tool()
@@ -454,9 +456,11 @@ def create_server(client, *, http=False, selection=None):
         return client.run(run_id).updates(after, limit, wait)
 
     @tool(annotations=read_only)
-    def experiment_files(run_id: str, after: int = 0, limit: int = 100) -> dict:
-        """Read one page of saved output files; retain cursor for the next page. Works while experiments are running."""
-        return client.run(run_id).file_page(after, limit)
+    def experiment_files(run_id: str, after: int = 0, limit: int = 100, search: str | None = None,
+                         artifact_id: str | None = None, offset: int = 0, byte_limit: int = 8192) -> dict:
+        """Find files by name; after=cursor reads more. artifact_id reads UTF-8 text (up to byte_limit bytes); offset=next_offset continues. next_offset=null ends the text. Works during an experiment and over HTTP."""
+        run = client.run(run_id)
+        return run.read_file(artifact_id, offset, byte_limit) if artifact_id else run.file_page(after, limit, search)
 
     @tool(annotations=read_only)
     def operation_result(operation_id: str, values: bool = False) -> dict:
@@ -607,11 +611,14 @@ def create_server(client, *, http=False, selection=None):
     @prompt('experiments', title='Save the method of an experiment for reuse')
     def keep(run_id: str) -> str:
         """Turn what an experiment did into a saved Standard or Workflow Operation."""
-        spec = client.run(run_id).info().get('spec', {})
+        run = client.run(run_id)
+        source = next((f for f in run.file_page(search='experiment.json')['files'] if f['name'] == 'experiment.json'), None)
+        # Read the submitted method, not the experiment's accumulated operation history.
+        spec = json.loads(run.read_file(source['id'], limit=65536)['text']) if source and source['size'] <= 65536 else {}
         steps = json.dumps(spec['steps'], ensure_ascii=False, separators=(',', ':')) if spec.get('steps') else ''
         return ('The method of experiment ' + run_id + ' is worth keeping. ' + (
                     'It was submitted as these steps:\n\n' + steps + '\n\n' if steps and len(steps) <= PROMPT_STEPS else
-                    'Its submission is experiment.json among its files (`experiment_files`). ' if steps else
+                    'Its submission is experiment.json among its files (`experiment_files`). ' if steps or source and not spec else
                     'Read what it did with `experiment`. ') +
                 'Read `guide` with topic steps. Parameterize values that change between uses and save the method with '
                 '`saved_operations` (definition). Preview a call with `submit_experiment` and preview=true. Show the saved '
@@ -627,7 +634,8 @@ def create_server(client, *, http=False, selection=None):
 
     @server.resource('iop://laboratory')
     def laboratory_resource() -> str:
-        return json.dumps(client.context(), ensure_ascii=False)
+        from .context import brief
+        return json.dumps(brief(client.context()), ensure_ascii=False, separators=(',', ':'))
 
     return server
 

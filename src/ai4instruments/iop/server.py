@@ -14,7 +14,6 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from .config import VERSION
 from .discovery import discover
-from .engine import relative_path
 from .store import dumps
 from .resources import QueueFull
 from .errors import RequestError
@@ -191,7 +190,7 @@ class Handler(BaseHTTPRequestHandler):
             elif parts == ['v1', 'library']:
                 archive = base64.b64decode(body['archive'], validate=True) if method == 'POST' and body.get('archive') else None
                 result = (engine.save_operation(body['definition'], body.get('expected_revision'), archive) if method == 'POST'
-                          else engine.saved_operations())
+                          else engine.saved_operations(query.get('search'), query.get('offset', 0), query.get('limit')))
             elif len(parts) >= 5 and parts[:2] == ['v1', 'library'] and parts[3] == 'files' and method == 'GET':
                 from urllib.parse import unquote
                 result = engine.program_file(parts[2], unquote('/'.join(parts[4:])), query.get('revision'))
@@ -353,7 +352,9 @@ class Handler(BaseHTTPRequestHandler):
                 elif action == 'updates' and method == 'GET':
                     result = engine.store.run_updates(run_id, query.get('after', 0), query.get('limit', 100), query.get('wait', 0))
                 elif action == 'file-page' and method == 'GET':
-                    result = engine.store.artifact_page(run_id, query.get('after', 0), query.get('limit', 100))
+                    result = engine.store.artifact_page(run_id, query.get('after', 0), query.get('limit', 100), query.get('search'))
+                elif action == 'file-text' and method == 'GET':
+                    result = engine.read_file(run_id, query['artifact_id'], query.get('offset', 0), query.get('limit', 8192))
                 elif action == 'batches':
                     from . import batches
                     wait = float(query.get('wait', 0))
@@ -390,11 +391,7 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     raise KeyError(url.path)
             elif len(parts) == 3 and parts[:2] == ['v1','artifacts'] and method == 'GET':
-                record = engine.store.get('artifacts', parts[2])
-                root = (engine.home / 'runs' / record['run_id']).resolve()
-                path = root / relative_path(record['name'])
-                if not path.resolve().is_relative_to(root):
-                    raise ValueError('File is outside its experiment directory')
+                record, path = engine.artifact_path(parts[2])
                 self.send_response(200)
                 self.send_header('Content-Type',record['media_type'])
                 self.send_header('Content-Length',str(path.stat().st_size))

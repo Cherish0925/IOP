@@ -323,14 +323,15 @@ class Store:
             result.append({**data, 'sequence': n, 'time': t, 'run_id': r, 'kind': k})
         return result
 
-    def artifact_page(self, run_id, after=0, limit=100):
+    def artifact_page(self, run_id, after=0, limit=100, search=None):
         after, limit = int(after), int(limit)
         if after < 0 or not 1 <= limit <= 1000:
             raise ValueError('Use after >= 0 and limit between 1 and 1000')
         self.get('runs', run_id, summary=True)
         with self.lock:
-            rows = self.db.execute('SELECT rowid,body FROM artifacts WHERE run_id=? AND rowid>? ORDER BY rowid LIMIT ?',
-                                   (run_id, after, limit+1)).fetchall()
+            rows = self.db.execute('SELECT rowid,body FROM artifacts WHERE run_id=? AND rowid>? '
+                                   'AND instr(lower(name),lower(?))>0 ORDER BY rowid LIMIT ?',
+                                   (run_id, after, search or '', limit+1)).fetchall()
         page = rows[:limit]
         return {'files': [json.loads(body) for _, body in page],
                 'cursor': page[-1][0] if page else after, 'has_more': len(rows) > limit}

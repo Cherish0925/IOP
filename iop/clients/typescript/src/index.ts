@@ -42,6 +42,7 @@ export type RunRecord = { id: string; state: string; result?: unknown; error?: s
 export type OperationRecord = RunRecord & { run_id: string; device: string; operation: string; device_revision?: number; error_details?: string; maintenance?: boolean; retakes?: string; retaken_by?: string; input_operations?: string[]; attempts?: { state: string; error?: string; error_details?: string; started: string; ended: string }[]; retry_at?: string; conditions?: Record<string, { accepted: string; value?: unknown; reference?: Record<string, unknown> }> };
 export type BatchRecord = { request_id: string; run_id: string; complete: boolean; operations: OperationRecord[] };
 export type ArtifactRecord = { id: string; run_id: string; name: string; size: number; media_type: string; created: string; operation_ids?: string[] };
+export type TextFilePage = { id: string; name: string; offset: number; next_offset: number | null; size: number; text: string };
 export type Event = { sequence: number; kind: string; run_id?: string; [key: string]: unknown };
 export type ManualTask = { operation_id: string; run_id: string | null; device: string; operation: string; instruction: string; arguments: Record<string, unknown>; readings: Record<string, Record<string, unknown>>; created: string };
 export type RunUpdates = { run: RunRecord; changes: Event[]; operations: OperationRecord[]; cursor: number; has_more: boolean };
@@ -167,7 +168,11 @@ export class IOP {
   reportManual(operationId: string, status: 'done' | 'failed' | 'unsure', readings: Record<string, unknown> = {}, note = '', by = '') {
     return this.request<{operation_id: string; status: string}>('/v1/manual-tasks/' + encodeURIComponent(operationId), { status, readings, note, by });
   }
-  savedOperations() { return this.request<Record<string, unknown>[]>('/v1/library'); }
+  savedOperations(options: {search?: string; offset?: number; limit?: number} = {}) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(options)) if (value !== undefined) query.set(key, String(value));
+    return this.request<Record<string, unknown>[]>('/v1/library' + (query.size ? '?' + query : ''));
+  }
   savedOperation(id: string) { return this.request<Record<string, unknown>>('/v1/library/' + encodeURIComponent(id)); }
   /** Save a Standard or Workflow Operation; `program` is the ZIP of a Workflow Operation that decides from results. */
   saveOperation(definition: Record<string, unknown>, expectedRevision?: number, program?: Uint8Array) {
@@ -312,7 +317,9 @@ export class Run {
     return this.client.request(`/v1/runs/${encodeURIComponent(this.id)}/result`);
   }
   files() { return this.client.request<ArtifactRecord[]>(`/v1/runs/${encodeURIComponent(this.id)}/artifacts`); }
-  filePage(after = 0, limit = 100) { return this.client.request<{files: ArtifactRecord[]; cursor: number; has_more: boolean}>(`/v1/runs/${encodeURIComponent(this.id)}/file-page?` + new URLSearchParams({after:String(after),limit:String(limit)})); }
+  filePage(after = 0, limit = 100, search?: string) { return this.client.request<{files: ArtifactRecord[]; cursor: number; has_more: boolean}>(`/v1/runs/${encodeURIComponent(this.id)}/file-page?` + new URLSearchParams({after:String(after),limit:String(limit),...(search === undefined ? {} : {search})})); }
+  /** Read UTF-8 text in byte pages; next_offset is null at the end of the file. */
+  readFile(artifactId: string, offset = 0, limit = 8192) { return this.client.request<TextFilePage>(`/v1/runs/${encodeURIComponent(this.id)}/file-text?` + new URLSearchParams({artifact_id:artifactId,offset:String(offset),limit:String(limit)})); }
   updates(after = 0, limit = 100, wait = 0, signal?: AbortSignal) { return this.client.request<RunUpdates>(`/v1/runs/${encodeURIComponent(this.id)}/updates?` + new URLSearchParams({after:String(after),limit:String(limit),wait:String(wait)}), undefined, signal); }
   /** A page of this experiment's operations; with inDoubt, only those a condition may have spoiled. */
   operations(after = 0, limit = 200, inDoubt = false) { return this.client.request<{ operations: OperationRecord[]; cursor: number }>(`/v1/runs/${encodeURIComponent(this.id)}/operations?` + new URLSearchParams({after:String(after),limit:String(limit),...(inDoubt ? {in_doubt:'true'} : {})})); }

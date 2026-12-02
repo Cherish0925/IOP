@@ -53,7 +53,7 @@ The experiment result holds, under each step's id, what the operation returned; 
 
 ## Saved operations
 
-`saved_operations()` lists them, `saved_operations(operation)` returns one with its parameters, steps, named result and record of use. Save a method that worked:
+`saved_operations(search="...")` finds methods by name or description, 20 per page; advance `offset` by the number returned until the page is shorter than `limit`. `saved_operations(operation)` reads its parameters, steps, named result and record of use. Save a method that worked:
 
 ```json
 {"id": "resonance.locate", "layer": "standard", "description": "Sweep and locate the resonance dip",

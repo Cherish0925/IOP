@@ -41,5 +41,5 @@ A completed experiment is read, not resumed. A changed sample, question or acqui
 ## Saving
 
 - `save_acquisition(run_id, name, operation_ids, conditions, analysis)` saves completed results with the instrument configurations they were taken under. Include setting readbacks among the IDs; put sample and wiring in `conditions`.
-- `save_experiment_file` saves a text result or analysis; `experiment_files` pages through output files; `download_file` brings one to this computer.
+- `save_experiment_file` saves a text result or analysis, for example `research.md`. `experiment_files(run_id, search="research")` finds it; pass its `artifact_id` to read the text. Use `offset=next_offset` until `next_offset` is null. This works through HTTP MCP as well as stdio; `download_file` brings a whole file to the stdio host.
 - `save_experiment(run_id, destination)` saves the whole experiment as one ZIP: records, events, the verifications of its conditions, the saved operations it used, its files, and an RO-Crate description that research data repositories read.
