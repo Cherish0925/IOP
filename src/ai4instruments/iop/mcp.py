@@ -156,7 +156,9 @@ def create_server(client, *, http=False, selection=None):
         'Read describe_instrument for the operations needed; guide(topic) supplies details on demand. '
         'Submit once with a request_id; after a lost reply repeat the identical request with that ID. '
         'Read results or array slices as needed. find_experiments recovers earlier work. '
-        'Ask for missing physical information and record what the person reports.' +
+        'Lead the work and explain meaningful progress. Ask focused questions when missing goals or apparatus facts '
+        'change the next action; continue independent work while waiting. Save useful answers for reuse. '
+        'Record human actions only after the person reports them. Read guide("setup") for collaboration during connection.' +
         (' Use a stdio bridge or the SDK for host-file transfers.' if http else '') +
         ('' if len(chosen) == len(TOOLSETS) else
          f" Available toolsets {', '.join(chosen)}. Add {', '.join(name for name in TOOLSETS if name not in chosen)} "
@@ -570,15 +572,19 @@ def create_server(client, *, http=False, selection=None):
     def begin() -> str:
         """Read the laboratory and continue the current task."""
         return ('Read `lab_context`. Reuse existing instruments, methods and experiments for the current task. '
-                'Follow relevant next_steps and continue the work. Ask only for missing physical information or '
-                'a decision that changes the task. Briefly state the current result and next action.')
+                'Follow relevant next_steps and carry out the available work. Ask a focused question for missing physical '
+                'information or a decision that changes the task; explain what it resolves and continue independent work. '
+                'Briefly state the current result and next action.')
 
     @prompt('setup', 'experiments', title='Connect instruments to this laboratory')
     def connect() -> str:
         """Connect the needed instruments and read their actual response."""
-        return ('Read `lab_context` and `guide` with topic setup. Reuse existing descriptions; connect the devices needed '
+        return ('Read `lab_context` and `guide` with topic setup. Lead the connection and briefly state the next step. '
+                'Reuse existing descriptions; connect the devices needed '
                 'for this task on the instrument computer. Take commands, units and ranges from the model manual or SDK. '
-                'Ask for missing apparatus details and save them. Check a sensor against a reference, an actuator by '
+                'Ask focused questions for missing apparatus details or operating experience, and save the answers for reuse. '
+                'Explain physical actions the person needs to take and record their response; continue independent preparation. '
+                'Check a sensor against a reference, an actuator by '
                 'actual-position readback or another observation, a controller by its measured response, and a computation by a known case. '
                 'Report the device IDs, actual response and anything still needed.')
 

@@ -17,7 +17,7 @@ import sys
 import tempfile
 from urllib.parse import urlsplit
 
-VERSION = "1.12.0"
+VERSION = "1.12.1"
 HERE = Path(__file__).parent
 
 
