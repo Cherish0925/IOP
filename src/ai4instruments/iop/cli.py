@@ -94,6 +94,7 @@ def parser():
     p = sub.add_parser('operations', help='List saved Standard and Workflow Operations, show one, or save definitions')
     p.add_argument('name', nargs='?')
     p.add_argument('--save', metavar='FILE', help='JSON file with one definition or a list of them')
+    p.add_argument('--search'); p.add_argument('--offset', type=int, default=0); p.add_argument('--limit', type=int)
     p = sub.add_parser('conditions', help='Show what must hold on a platform for its experiments, or maintain it')
     p.add_argument('name', nargs='?', help='One condition with its statistics and records')
     p.add_argument('--platform'); p.add_argument('--device', help='One instrument and its own conditions')
@@ -175,7 +176,12 @@ def parser():
     p = sub.add_parser('runs', help='List experiments newest first, or find them by name, project, label or instrument')
     p.add_argument('--limit', type=int, default=20); p.add_argument('--search'); p.add_argument('--state')
     p.add_argument('--before', metavar='RUN_ID', help='List experiments older than this one')
-    for name in ['result','cancel','files','finish']:
+    p = sub.add_parser('files', help='List experiment files, find them by name, or read their text')
+    p.add_argument('run_id'); p.add_argument('--search'); p.add_argument('--after', type=int, default=0)
+    p.add_argument('--limit', type=int, help='Files per page (default 100 with --search or --after)')
+    p.add_argument('--read', metavar='ARTIFACT_ID'); p.add_argument('--offset', type=int, default=0)
+    p.add_argument('--bytes', type=int, default=8192, help='Maximum UTF-8 bytes per text page')
+    for name in ['result','cancel','finish']:
         p = sub.add_parser(name); p.add_argument('run_id')
     p = sub.add_parser('events'); p.add_argument('--run-id'); p.add_argument('--after',type=int,default=0)
     p = sub.add_parser('service'); p.add_argument('action',choices=['install','uninstall'])
@@ -247,7 +253,7 @@ def main():
                 definitions = json.loads(Path(args.save).read_text(encoding='utf-8'))
                 output([client.save_operation(d) for d in (definitions if isinstance(definitions, list) else [definitions])])
             else:
-                output(client.saved_operation(args.name) if args.name else client.saved_operations())
+                output(client.saved_operation(args.name) if args.name else client.saved_operations(args.search, args.offset, args.limit))
         elif args.command == 'conditions':
             if args.disturbance:
                 output(client.invalidate([args.name] if args.name else [], args.invalidate, platform=args.platform,
@@ -350,7 +356,10 @@ def main():
         elif args.command == 'finish':
             output(client.run(args.run_id).finish())
         elif args.command == 'files':
-            output(client.run(args.run_id).files())
+            run = client.run(args.run_id)
+            output(run.read_file(args.read, args.offset, args.bytes) if args.read else
+                   run.file_page(args.after, args.limit if args.limit is not None else 100, args.search)
+                   if args.search is not None or args.after or args.limit is not None else run.files())
         elif args.command == 'events':
             output(client.events(args.after,args.run_id))
         elif args.command == 'service':

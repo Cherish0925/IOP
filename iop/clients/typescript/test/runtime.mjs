@@ -124,6 +124,16 @@ serve(p)
     assert.deepEqual((await (await client.submit([{id:'p',operation:'axis.position',arguments:{angle:7}}])).result()).p,{angle:7});
     assert.equal((await client.savedOperation('axis.position')).uses.completed,1);
     assert.deepEqual((await client.savedOperations()).map(o=>o.id),['axis.position']);
+    assert.deepEqual((await client.savedOperations({search:'MOVE',limit:1})).map(o=>o.id),['axis.position']);
+    assert.deepEqual(await client.savedOperations({search:'move',offset:1,limit:1}),[]);
+    const note = await run.upload('research.md',new Blob(['Observed ΔT = 3 K. Next change the duration.']));
+    assert.equal((await run.filePage(0,1,'RESEARCH')).files[0].id,note.id);
+    let text = '', offset = 0;
+    do {
+      const page = await run.readFile(note.id,offset,7);
+      text += page.text; offset = page.next_offset;
+    } while (offset !== null);
+    assert.equal(text,'Observed ΔT = 3 K. Next change the duration.');
     await client.configurePlatform({schema_version:1,id:'ts-bench',devices:['stage'],conditions:[{id:'stage.in_range',kind:'operating_point',
       description:'The stage reads inside its range',verify:{device:'stage',operation:'position'},accept:{value:['angle_actual'],minimum:-90,maximum:90}}]});
     const relying = [{id:'read',device:'stage',operation:'position'}];

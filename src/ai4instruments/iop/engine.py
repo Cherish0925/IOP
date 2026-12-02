@@ -1,6 +1,7 @@
 """One scheduler for experiment dependencies, device resources and worker processes."""
 from __future__ import annotations
 import base64
+import codecs
 import copy
 import io
 import json
@@ -752,11 +753,18 @@ class Engine:
             return {**record, 'uses': self.uses.get(operation_id, {'calls': 0, 'completed': 0, 'failed': 0}),
                     **({'unavailable': unavailable} if unavailable else {})}
 
-    def saved_operations(self):
+    def saved_operations(self, search=None, offset=0, limit=None):
         """One line per saved operation: enough to choose one; saved_operation gives its steps."""
+        offset, limit = int(offset), int(limit) if limit is not None else None
+        if offset < 0 or limit is not None and not 1 <= limit <= 1000:
+            raise ValueError('Use offset >= 0 and limit between 1 and 1000')
+        query = (search or '').casefold()
         with self.lock:
             found, rows = {}, []
-            for record in sorted(self.library.values(), key=lambda r: (r['layer'], r['id'])):
+            records = sorted((r for r in self.library.values()
+                              if query in r['id'].casefold() or query in r['description'].casefold()),
+                             key=lambda r: (r['layer'], r['id']))
+            for record in records[offset:offset + limit if limit is not None else None]:
                 unavailable = self._unavailable(record['id'], found)
                 rows.append({'id': record['id'], 'layer': record['layer'], 'description': record['description'],
                              'parameters': list(record.get('parameters', {})), 'revision': record['revision'],
@@ -1512,6 +1520,40 @@ class Engine:
 
     def artifact(self, run_id, name, data, operation_ids=()):
         return self.artifact_stream(run_id, name, io.BytesIO(data), len(data), operation_ids)
+
+    def artifact_path(self, artifact_id, run_id=None):
+        record = self.store.get('artifacts', artifact_id)
+        if run_id is not None and record['run_id'] != run_id:
+            raise ValueError('File belongs to another experiment')
+        root = (self.home / 'runs' / record['run_id']).resolve()
+        path = root / relative_path(record['name'])
+        if not path.resolve().is_relative_to(root):
+            raise ValueError('File is outside its experiment directory')
+        return record, path
+
+    def read_file(self, run_id, artifact_id, offset=0, limit=8192):
+        """Read a bounded UTF-8 page; byte offsets always end between complete characters."""
+        offset, limit = int(offset), int(limit)
+        if offset < 0 or not 4 <= limit <= 65536:
+            raise ValueError('Use offset >= 0 and limit between 4 and 65536 bytes')
+        record, path = self.artifact_path(artifact_id, run_id)
+        with path.open('rb') as file:
+            size = os.fstat(file.fileno()).st_size
+            if offset > size:
+                raise ValueError('Offset exceeds the file size')
+            file.seek(offset)
+            data = file.read(limit)
+        decoder = codecs.getincrementaldecoder('utf-8')()
+        try:
+            text = decoder.decode(data, final=offset + len(data) >= size)
+        except UnicodeDecodeError:
+            raise ValueError('Read UTF-8 text at a character boundary; use next_offset from the preceding page. '
+                             'Download binary files or use read_array for measurements.') from None
+        if '\x00' in text:
+            raise ValueError('This file contains binary data; download it or use read_array for measurements')
+        end = offset + len(data) - len(decoder.getstate()[0])
+        return {'id': record['id'], 'name': record['name'], 'offset': offset,
+                'next_offset': end if end < size else None, 'size': size, 'text': text}
 
     def artifact_stream(self, run_id, name, stream, length, operation_ids=()):
         if type(length) is not int or length < 0:

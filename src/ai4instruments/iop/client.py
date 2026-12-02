@@ -214,9 +214,10 @@ class Client:
     def configure_resources(self, capacities):
         return self.request('/v1/resources', {'capacities': capacities})
 
-    def saved_operations(self):
+    def saved_operations(self, search=None, offset=0, limit=None):
         """Standard and Workflow Operations saved in the laboratory, one line each."""
-        return self.request('/v1/library')
+        query = {k: v for k, v in {'search': search, 'offset': offset or None, 'limit': limit}.items() if v is not None}
+        return self.request('/v1/library' + ('?' + urlencode(query) if query else ''))
 
     def saved_operation(self, operation_id):
         """One saved operation with its parameters, steps, result and use record."""
@@ -568,8 +569,14 @@ class Run:
     def files(self):
         return self.client.request('/v1/runs/'+self.id+'/artifacts')
 
-    def file_page(self, after=0, limit=100):
-        return self.client.request('/v1/runs/'+self.id+'/file-page?' + urlencode({'after':after, 'limit':limit}))
+    def file_page(self, after=0, limit=100, search=None):
+        return self.client.request('/v1/runs/'+self.id+'/file-page?' + urlencode(
+            {'after':after, 'limit':limit, **({'search': search} if search is not None else {})}))
+
+    def read_file(self, artifact_id, offset=0, limit=8192):
+        """Read UTF-8 text in byte pages; next_offset is None at the end of the file."""
+        return self.client.request('/v1/runs/'+self.id+'/file-text?' + urlencode(
+            {'artifact_id': artifact_id, 'offset': offset, 'limit': limit}))
 
     def updates(self, after=0, limit=100, wait=0):
         """Read new events and changed operation states without measurement arrays."""

@@ -51,7 +51,7 @@ Base URL: `http://127.0.0.1:8765`. API bodies are JSON objects. Requests to `/v1
 | GET | `/v1/runs/{run_id}/artifacts` | — | File records |
 | POST | `/v1/runs/{run_id}/files?name=raw/data.bin` | Binary body and `Content-Length`; optional URL-encoded `operation_ids` JSON array | Stream a file without base64 encoding |
 | GET | `/v1/artifacts/{artifact_id}` | — | File bytes, streamed |
-| GET | `/v1/library` | — | Saved Standard and Workflow Operations: layer, description, parameters, use counts and, when a device or operation they name is gone, `unavailable` |
+| GET | `/v1/library` | `search`, `offset=0`, `limit` optional | Saved Standard and Workflow Operations: layer, description, parameters, use counts and `unavailable` when a named device or operation is gone. Search matches names and descriptions; an omitted limit lists all methods. |
 | POST | `/v1/library` | `{"definition": {...}, "expected_revision": 1, "archive": "<base64 ZIP>"}`; revision and archive optional | Saved operation as a new revision; the archive holds the program of a Workflow Operation that decides from results. See [operations](operations.md) |
 | GET | `/v1/library/{id}/files/{name}` | `revision=n` optional | Text of one file of a saved program |
 | GET | `/v1/library/{id}` | — | One saved operation with its steps, result and record of use; `/history` lists revisions |
@@ -255,8 +255,16 @@ while queued or running. Arrays and full operation results remain at
 `GET /v1/operations/{operation_id}`. Existing operation-list pagination is unchanged.
 
 `GET /v1/runs/{id}/file-page?after=0&limit=100` returns `files`, `cursor` and
-`has_more`. It works while the experiment runs. Python uses `run.updates()` and
+`has_more`. Optional `search` matches a substring of the filename. It works while the experiment runs. Python uses `run.updates()` and
 `run.file_page()`; TypeScript uses `run.updates()` and `run.filePage()`.
+
+`GET /v1/runs/{id}/file-text?artifact_id={file_id}&offset=0&limit=8192` reads
+UTF-8 text, returning `id`, `name`, `text`, `size`, `offset` and `next_offset`.
+Offsets and limits are bytes; pages end at complete characters. Follow
+`next_offset` until null. The limit is 4–65536 bytes. Python `run.read_file`,
+TypeScript `run.readFile`, MCP `experiment_files(artifact_id=...)` and
+`iop files RUN_ID --read FILE_ID` use this route. Raw downloads remain at
+`GET /v1/artifacts/{file_id}`.
 
 An event's `sequence` is always its global event cursor. Stream positions use
 `chunk_sequence`; episode steps use `transition_sequence`. Older stored events
