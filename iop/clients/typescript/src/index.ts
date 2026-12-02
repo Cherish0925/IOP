@@ -39,7 +39,7 @@ export type Platform = { id: string; revision: number; updated: string; definiti
 /** Data that may have been taken while a condition did not hold: since its last accepted verification, until it was found lost or disturbed. */
 export type Doubt = { since: string | null; found: string; outcome: string; reason?: string; source_operations?: string[] };
 export type RunRecord = { id: string; state: string; result?: unknown; error?: string; platform?: Platform; operation_states?: Record<string, number>; in_doubt?: Record<string, Doubt>; estimated_end?: string; can_resume?: boolean; attempt?: number; [key: string]: unknown };
-export type OperationRecord = RunRecord & { run_id: string; device: string; operation: string; device_revision?: number; maintenance?: boolean; retakes?: string; retaken_by?: string; input_operations?: string[]; attempts?: { state: string; error?: string; started: string; ended: string }[]; retry_at?: string; conditions?: Record<string, { accepted: string; value?: unknown; reference?: Record<string, unknown> }> };
+export type OperationRecord = RunRecord & { run_id: string; device: string; operation: string; device_revision?: number; error_details?: string; maintenance?: boolean; retakes?: string; retaken_by?: string; input_operations?: string[]; attempts?: { state: string; error?: string; error_details?: string; started: string; ended: string }[]; retry_at?: string; conditions?: Record<string, { accepted: string; value?: unknown; reference?: Record<string, unknown> }> };
 export type BatchRecord = { request_id: string; run_id: string; complete: boolean; operations: OperationRecord[] };
 export type ArtifactRecord = { id: string; run_id: string; name: string; size: number; media_type: string; created: string; operation_ids?: string[] };
 export type Event = { sequence: number; kind: string; run_id?: string; [key: string]: unknown };
@@ -130,7 +130,7 @@ export class IOP {
       body: body === undefined ? undefined : JSON.stringify(body) }, this.timeout, signal);
   }
   devices() { return this.request<Record<string, unknown>[]>('/v1/devices'); }
-  context(refresh = false, detail: 'summary' | 'full' = 'summary') { return this.request<Record<string, unknown>>('/v1/context?' + new URLSearchParams({ refresh: String(refresh), detail })); }
+  context(refresh = false, detail: 'brief' | 'summary' | 'full' = 'summary') { return this.request<Record<string, unknown>>('/v1/context?' + new URLSearchParams({ refresh: String(refresh), detail })); }
   changes(after = 0, limit = 100, wait = 0) { return this.request<{changes: Event[]; cursor: number}>('/v1/context/changes?' + new URLSearchParams({ after: String(after), limit: String(limit), wait: String(wait) })); }
   devicePage(offset = 0, limit = 100) { return this.request('/v1/context/devices?' + new URLSearchParams({offset:String(offset),limit:String(limit)})); }
   deviceHistory(device: string) { return this.request<{id: string; revision: number; definition: Record<string, unknown>}[]>(`/v1/devices/${encodeURIComponent(device)}/history`); }

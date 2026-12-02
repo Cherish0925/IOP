@@ -4,8 +4,9 @@ import json
 import sys
 import threading
 from concurrent.futures import CancelledError
-from .drivers import make_driver, parameters
+from .drivers import make_driver, parameters, UnconfirmedChange
 from .store import finite
+from .errors import details as error_details
 
 
 def main():
@@ -30,7 +31,8 @@ def main():
         except CancelledError:
             reply({'id':message['id'],'cancelled':True})
         except Exception as error:
-            reply({'id':message['id'],'error':str(error)})
+            reply({'id':message['id'],'error':str(error),'error_details':error_details(error),
+                   **({'error_kind':'unconfirmed_change'} if isinstance(error, UnconfirmedChange) else {})})
         finally:
             active.pop(message['id'],None)
     try:
@@ -63,7 +65,7 @@ def main():
                     threading.Thread(target=invoke,args=(message,event),daemon=True).start()
                 else:raise ValueError('Unknown worker method: '+method)
             except Exception as error:
-                reply({'id':message.get('id'),'error':str(error)})
+                reply({'id':message.get('id'),'error':str(error),'error_details':error_details(error)})
     finally:
         for event in active.values():event.set()
         for driver in devices.values():driver.close()

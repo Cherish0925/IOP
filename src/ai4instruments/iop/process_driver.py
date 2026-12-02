@@ -11,7 +11,7 @@ import uuid
 import math
 from concurrent.futures import CancelledError
 from pathlib import Path
-from .drivers import Driver
+from .drivers import Driver, UnconfirmedChange
 
 
 class DriverUnavailable(RuntimeError):
@@ -89,7 +89,9 @@ class Worker:
                     continue
                 if response is None or response.get('id') != request_id or response.get('outcome_unknown'):
                     self.failed = True
-                    raise DriverUnavailable((response or {}).get('error','Driver exited without a result'))
+                    error = DriverUnavailable((response or {}).get('error','Driver exited without a result'))
+                    error.driver_traceback = (response or {}).get('error_details')
+                    raise error
                 if response.get('event') == 'progress':
                     if cancelled is not None and hasattr(cancelled, 'progress'):
                         cancelled.progress(**response.get('progress', {}))
@@ -99,7 +101,10 @@ class Worker:
                 if response.get('cancelled'):
                     raise CancelledError()
                 if 'error' in response:
-                    raise RuntimeError(response['error'])
+                    kind = UnconfirmedChange if response.get('error_kind') == 'unconfirmed_change' else RuntimeError
+                    error = kind(response['error'])
+                    error.driver_traceback = response.get('error_details')
+                    raise error
                 return response.get('result')
 
     def close(self):

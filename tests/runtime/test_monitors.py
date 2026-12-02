@@ -40,6 +40,9 @@ class MonitorCase(unittest.TestCase):
         self.assertEqual(len(self.events('monitor.violation')), 1)
         self.assertIn('device:aux', self.engine.resource_holds)
         self.assertIn('inspect_monitors', [s['action'] for s in self.client.context()['next_steps']])
+        action = next(s for s in self.client.context(detail='brief')['next_steps'] if s['action'] == 'resolve_resources')
+        self.assertEqual(action['operation_ids'], [])
+        self.assertEqual(action['monitors'], ['arm.angle'])
         stopped = self.client.submit([{'id': 'wait', 'device': 'aux', 'operation': 'wait', 'arguments': {'duration': 0}}])
         self.assertEqual(stopped.wait(5)['state'], 'interrupted')
 

@@ -1,10 +1,9 @@
-# IOP 0.17.2
+# IOP 0.17.3
 
-The research environment declaration includes repository-relative guide locations,
-so hosts can describe its resources before installing a connector. IOP Connect
-1.11.2 and Runtime 0.17.2 carry the same declaration. Laboratory connections,
-accepted experiments, instrument configuration and scientific execution are unchanged.
+Agent overviews now start with methods, platforms, instruments and running work; operation names and full descriptions are read when needed. `lab_context` uses this brief view even with an older service. HTTP and client defaults remain `summary`; `detail=brief` and `iop context --brief` select the shorter view.
 
-环境声明新增仓库中的资料位置，宿主可在安装前展示仪器操作指南。
-IOP Connect 1.11.2 与 Runtime 0.17.2 使用同一声明。
-实验室连接、已接收实验、仪器配置与执行机制保持原样。
+Resource holds appear in the overview's next actions with the operation or monitor that caused them. Failed calls retain exception chains in `error_details`, including causes from independent Python workers. These details are read through `operation_result`, outside routine summaries, and stay with earlier attempts after continuation.
+
+Independent workers preserve an unconfirmed change as such: it is not retried as an ordinary error, and readback remains available. Operating guidance distinguishes the experiment's changing target from quantities maintenance restores.
+
+IOP Connect 1.11.3 includes the updated working method and guides.

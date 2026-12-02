@@ -26,6 +26,7 @@ SUMMARY_OPERATIONS = 24
 # Names of saved Standard and Workflow Operations listed per layer; saved_operations returns all of them.
 SAVED_OPERATIONS = 50
 CONDITIONS = 20
+BRIEF_DEVICES = 20
 
 
 def operation_names(names):
@@ -36,8 +37,8 @@ def operation_names(names):
 
 
 def laboratory(engine, refresh=False, detail='summary'):
-    if detail not in ('summary', 'full'):
-        raise ValueError('Context detail must be summary or full')
+    if detail not in ('brief', 'summary', 'full'):
+        raise ValueError('Context detail must be brief, summary or full')
     if refresh:
         engine.scan()
     with engine.lock:
@@ -70,6 +71,16 @@ def laboratory(engine, refresh=False, detail='summary'):
     result['adapters'] = adapters()
     result['schemas'] = {name: '/v1/schemas/' + name for name in SCHEMAS}
     result['next_steps'] = []
+    holds = result['status']['resource_holds']
+    if holds:
+        origins = {row['operation_id'] for row in holds}
+        result['next_steps'].append({'action': 'resolve_resources',
+            'resources': sorted({row['resource'] for row in holds}),
+            'operation_ids': sorted(origin for origin in origins if not origin.startswith('monitor:')),
+            **({'monitors': sorted(origin.removeprefix('monitor:') for origin in origins if origin.startswith('monitor:'))}
+               if any(origin.startswith('monitor:') for origin in origins) else {}),
+            'read': 'Read the operation or monitor record, then observe the instrument state before resolving its resources.',
+            'submit': '/v1/resources/resolve'})
     if engine.instrument_catalog.errors:
         result['next_steps'].append({'action': 'read_instrument_catalog',
                                     'errors': len(engine.instrument_catalog.errors), 'details': '/v1/instrument-catalog'})
@@ -177,7 +188,7 @@ def laboratory(engine, refresh=False, detail='summary'):
         result['setup']['unavailable_operations'] = unavailable
         result['next_steps'].append({'action': 'repair_saved_operations', 'operations': sorted(unavailable),
                                      'details': '/v1/library/{id}'})
-    if detail == 'summary':
+    if detail in ('brief', 'summary'):
         states = engine.device_states()
         result['devices'] = [{k: v for k, v in d.items() if k in
             ('id', 'name', 'driver', 'mode', 'identity', 'revision')} | operation_names(d['operations']) |
@@ -195,6 +206,24 @@ def laboratory(engine, refresh=False, detail='summary'):
         result['discovery']['details'] = '/v1/discovery?cached=true'
         result['adapters'] = '/v1/adapters'
         result['status'] = {k: v for k, v in result['status'].items() if k != 'resources'}
+    if detail == 'brief':
+        return brief(result)
+    return result
+
+
+def brief(summary):
+    """Render an existing summary without repeated operation names or installation metadata."""
+    total = summary.get('devices_page', {}).get('total', len(summary['devices']))
+    result = {k: v for k, v in summary.items() if k not in ('operation', 'schemas', 'adapters', 'discovery', 'resources')}
+    result['devices'] = [{k: d[k] for k in ('id', 'name', 'status', 'description') if k in d} |
+                         {'operation_count': len(d['operations']) + d.get('operations_omitted', 0)}
+                         for d in summary['devices'][:BRIEF_DEVICES]]
+    if total > BRIEF_DEVICES:
+        result['devices_page'] = {'total': total, 'next': f'/v1/context/devices?offset={BRIEF_DEVICES}'}
+    result['platforms'] = [{k: p[k] for k in ('id', 'name', 'active_runs', 'missing_devices', 'description') if k in p} |
+                           {'device_count': len(p['devices'])} for p in summary['platforms']]
+    result['service'] = {k: summary['service'][k] for k in ('name', 'endpoint')}
+    result['setup'] = {k: v for k, v in summary['setup'].items() if v}
     return result
 
 

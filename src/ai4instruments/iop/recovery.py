@@ -24,8 +24,8 @@ def again(op):
     """An operation of a step graph that did not complete, queued again: how it ended stays under attempts."""
     if 'started' in op:
         op.setdefault('attempts', []).append(
-            {key: op[key] for key in ('state', 'error', 'outcome_unknown', 'started', 'ended') if op.get(key)})
-    for key in ('started', 'ended', 'error', 'result', 'derived', 'progress', 'files', 'outcome_unknown',
+            {key: op[key] for key in ('state', 'error', 'error_details', 'outcome_unknown', 'started', 'ended') if op.get(key)})
+    for key in ('started', 'ended', 'error', 'error_details', 'result', 'derived', 'progress', 'files', 'outcome_unknown',
                 'conditions', 'in_doubt', 'retry_at'):
         op.pop(key, None)
     op['state'] = 'queued'

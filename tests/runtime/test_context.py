@@ -361,8 +361,11 @@ class MCPCase(unittest.TestCase):
                 self.assertEqual(list(selected['operations']), ['position'])
                 self.assertEqual(context['status']['devices'], 3)
                 self.assertNotIn(self.config['token'], json.dumps(context))
-                # An agent reads the overview without the notes for HTTP clients, which tools and guides replace.
-                self.assertEqual(self.client.context().keys() - context.keys(), {'operation', 'schemas'})
+                # MCP starts brief; the previous summary is still explicitly available.
+                self.assertEqual(self.client.context(detail='brief').keys(), context.keys())
+                self.assertTrue(all('operations' not in device for device in context['devices']))
+                summary = call('lab_context', {'detail': 'summary'})
+                self.assertEqual(self.client.context().keys() - summary.keys(), {'operation', 'schemas'})
                 definition = {'schema_version':1, 'id':'mcp-bench', 'devices':['stage']}
                 self.assertEqual(call('configure_platform', {'definition':definition})['revision'], 1)
                 self.assertEqual(call('describe_platform', {'platform':'mcp-bench'})['definition']['devices'], ['stage'])

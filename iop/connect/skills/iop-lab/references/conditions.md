@@ -2,6 +2,8 @@
 
 A condition is something an experiment relies on: an alignment, a lock, a warm-up, a calibration, a reference. It has a verification, a tolerance, corrections and often a validity time. A platform states its own; an instrument's own are named `<device>.<id>`.
 
+Separate what the experiment varies from what maintenance restores. Use the experiment's current target when a setpoint changes; an intentional change is not drift to undo. Put apparatus-specific observations and corrections in the platform, device or saved method, so the same maintenance mechanism can serve different experiments.
+
 ## State
 
 `operating_conditions()` lists them with their state; `platform` or `device` narrows it, `condition` returns one with statistics and records.
